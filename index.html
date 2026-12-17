@@ -29,6 +29,7 @@ nav{background:var(--bg2);border-right:1px solid var(--line);padding:16px 12px;p
 .top h2{margin:0;font-size:18px}.live{display:flex;gap:7px;align-items:center;color:var(--mut);font-size:12px}.dot{width:9px;height:9px;border-radius:50%;background:var(--mut)}.dot.on{background:var(--ok);animation:pu 2s infinite}.dot.off{background:var(--bad)}
 @keyframes pu{0%{box-shadow:0 0 0 0 rgba(50,213,131,.6)}70%{box-shadow:0 0 0 8px transparent}}
 .av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;color:#fff;font-weight:700}
+#app>div{min-width:0}
 main{padding:20px 22px 40px;max-width:1600px}
 .grid{display:grid;gap:14px}.g6{grid-template-columns:repeat(6,1fr)}.g2{grid-template-columns:2fr 1fr}.g3{grid-template-columns:1.3fr 1fr 1fr}.g4{grid-template-columns:repeat(4,1fr)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow);min-width:0}
@@ -40,6 +41,7 @@ main{padding:20px 22px 40px;max-width:1600px}
 .issue{display:flex;gap:10px;padding:8px 10px;border-radius:10px;background:var(--warnbg);margin-bottom:7px;cursor:pointer}.issue.bad{background:var(--badbg)}.issue b{display:block}.issue.none{background:var(--okbg);cursor:default}
 .bar{display:flex;align-items:center;gap:10px;margin:7px 0}.bar .l{width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar .b{flex:1;height:8px;background:var(--card2);border-radius:9px;overflow:hidden}.bar .b i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:9px}.bar .v{width:34px;text-align:right;color:var(--mut)}
 .kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}.kv:last-child{border:0}
+.swc{display:flex;gap:10px;flex-wrap:wrap}.sw{display:flex;align-items:center;gap:9px;padding:9px 16px;border-radius:99px;border:1px solid var(--line);background:var(--card2);cursor:pointer;font-weight:600;user-select:none}.sw i{width:10px;height:10px;border-radius:50%;background:var(--mut)}.sw.on{background:var(--okbg);border-color:var(--ok);color:var(--ok)}.sw.on i{background:var(--ok)}.sw.off{color:var(--mut)}.sw small{font-weight:400;opacity:.8}.sw.ro{cursor:default}
 .tools{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}.tools input[type=search]{min-width:240px}.chips{display:flex;gap:6px}.chip{padding:5px 12px;border-radius:99px;border:1px solid var(--line);cursor:pointer;color:var(--mut)}.chip.act{background:var(--accbg);color:var(--ink);border-color:var(--acc)}
 .wrap{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:auto;max-height:calc(100vh - 220px);box-shadow:var(--shadow)}
 table{border-collapse:collapse;width:100%}th,td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;max-width:460px;overflow:hidden;text-overflow:ellipsis}
@@ -111,6 +113,7 @@ function apply(d){snap=d;ver=d.version;live();$("who").textContent=d.user+" · "
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&snap)poll(true)});$("rf").onclick=()=>poll(true);
 
 /* ---------- helpers ---------- */
+const PAGE_SHEET={clients:"Routes",spaces:"ChatSpaces",scantypes:"ScanTypes"};
 const GROUP=/^\d{8,}@g\.us$/;
 function issues(){const R=(snap.sheets.Routes||{rows:[]}).rows,out=[],ids={};
   R.forEach(r=>{const id=String(r.v[1]).trim();if(id)ids[id]=(ids[id]||0)+1});
@@ -136,12 +139,12 @@ function donut(res){const e=Object.entries(res).sort((a,b)=>b[1]-a[1]),tot=e.red
   return `<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 140 140" width="140">${seg}<text x="70" y="68" text-anchor="middle" fill="var(--ink)" font-size="22" font-weight="700">${tot}</text><text x="70" y="84" text-anchor="middle" fill="var(--mut)" font-size="10">alerts / 24h</text></svg><div style="flex:1;min-width:130px">${e.slice(0,6).map(([k,v])=>`<div class="kv"><span>${pill(k)}</span><b>${v}</b></div>`).join("")}</div></div>`}
 
 /* ---------- navigation ---------- */
-const PAGES=[["overview","▦","Overview"],["clients","🏥","Clients"],["spaces","💬","Chat Spaces"],["log","📜","Alert Log"],["outbox","📤","Outbox"],["activity","🕘","Activity"],["users","👥","Users"]];
+const PAGES=[["overview","▦","Overview"],["clients","🏥","Clients"],["spaces","💬","Chat Spaces"],["log","📜","Alert Log"],["scantypes","🩻","Scan Types"],["outbox","📤","Outbox"],["activity","🕘","Activity"],["users","👥","Users"]];
 function navBuild(){const n=issues().list.length;$("nav").innerHTML=PAGES.filter(p=>p[0]!=="activity"||snap.audit).filter(p=>p[0]!=="users"||snap.users).map(p=>`<div class="nv ${p[0]===page?"act":""}" data-p="${p[0]}"><i>${p[1]}</i>${p[2]}${p[0]==="overview"&&n?`<em>${n}</em>`:""}</div>`).join("")}
 function navBadge(){navBuild()}
 document.addEventListener("click",e=>{const n=e.target.closest(".nv");if(n){go(n.dataset.p)}});
 function go(p,f){page=p;if(f)chip=f;else chip="all";filter="";editing=null;navBuild();show()}
-function show(){if(!snap)return;$("title").textContent=(PAGES.find(p=>p[0]===page)||[])[2]||"";({overview,clients:()=>sheetPage("Routes"),spaces:()=>sheetPage("ChatSpaces"),log:()=>sheetPage("Log"),outbox:()=>sheetPage("Outbox"),activity,users}[page]||overview)()}
+function show(){if(!snap)return;$("title").textContent=(PAGES.find(p=>p[0]===page)||[])[2]||"";({overview,clients:()=>sheetPage("Routes"),spaces:()=>sheetPage("ChatSpaces"),scantypes:()=>sheetPage("ScanTypes"),log:()=>sheetPage("Log"),outbox:()=>sheetPage("Outbox"),activity,users}[page]||overview)()}
 
 /* ---------- overview ---------- */
 function overview(){const s=snap.stats,ob=snap.status.outbox||{},ago=snap.status.lastBridgePollSecondsAgo,R=snap.sheets.Routes.rows,act=R.filter(r=>!/^n/i.test(String(r.v[3]))).length,is=issues();
@@ -155,6 +158,7 @@ function overview(){const s=snap.stats,ob=snap.status.outbox||{},ago=snap.status
    ${K("Bridge",ago==null?"Never":ago+"s ago",ago==null||ago>120?"not polling!":"WhatsApp connected",ago==null||ago>120?"bad":"ok")}
    ${K("Active clients",act,"of "+R.length+" in Routes")}
    ${K("Needs attention",is.list.length,is.list.length?"see panel below":"all clear",is.list.length?"bad":"ok")}</div>
+  ${scanCard()}
   <div class="grid g2" style="margin-top:14px"><div class="card"><h3>Alerts per hour (last 24h)<span class="sp"></span><span class="pill acc">sent</span><span class="pill bad">blocked</span></h3>${bars(s)}</div>
    <div class="card"><h3>Outcome breakdown</h3>${donut(s.results)}</div></div>
   <div class="grid g3" style="margin-top:14px"><div class="card"><h3>Live feed<span class="sp"></span><a style="color:var(--acc);cursor:pointer" onclick="go('log')">view all</a></h3><div class="feed">${feed}</div></div>
@@ -162,33 +166,41 @@ function overview(){const s=snap.stats,ob=snap.status.outbox||{},ago=snap.status
    <div class="card"><h3>Top clients · 24h</h3>${s.top.length?s.top.map(t=>`<div class="bar"><span class="l">${esc(t[0])}</span><span class="b"><i style="width:${t[1]/s.top[0][1]*100}%"></i></span><span class="v">${t[1]}</span></div>`).join(""):'<p class="mut">No forwarded alerts yet.</p>'}
     <h3 style="margin-top:16px">System</h3><div class="kv"><span>AR forwarding</span>${pill(snap.mode.MODE,snap.mode.MODE==="LIVE"?"ok":"warn")}</div><div class="kv"><span>KMCH feed</span>${pill(snap.mode.KMCH_MODE,snap.mode.KMCH_MODE==="LIVE"?"ok":snap.mode.KMCH_MODE==="OFF"?"":"warn")}</div><div class="kv"><span>Chat relay</span>${pill(snap.mode.CHATRELAY_MODE,snap.mode.CHATRELAY_MODE==="LIVE"?"ok":snap.mode.CHATRELAY_MODE==="OFF"?"":"warn")}</div></div></div>`}
 
+
+/* ---------- scan type switches (CT / MRI / NM / XRAY) ---------- */
+function scanCard(){const s=snap.sheets.ScanTypes;if(!s||!s.rows.length)return"";const can=s.editable;
+  const sw=s.rows.map(r=>{const on=r.v[1]===true;return `<div class="sw ${on?"on":"off"} ${can?"":"ro"}" data-scan="${r.r}" title="${can?"Click to switch "+(on?"OFF":"ON"):"View only"}"><i></i>${esc(r.v[0])} <small>${on?"posting":"off"}</small></div>`}).join("");
+  return `<div class="card" style="margin-top:14px"><h3>Scan types posted to WhatsApp<span class="sp"></span><a style="color:var(--acc);cursor:pointer" onclick="go('scantypes')">edit words</a></h3><div class="swc">${sw}</div><p class="mut" style="margin:10px 0 0"><small>${can?"Click a scan type to switch it on or off. It applies to the very next alert.":"You have view-only access."}</small></p></div>`}
+document.addEventListener("click",async e=>{const w=e.target.closest("[data-scan]");if(!w||!snap.sheets.ScanTypes.editable)return;
+  const row=+w.dataset.scan,r=snap.sheets.ScanTypes.rows.find(x=>x.r===row);await save("ScanTypes",row,2,String(r.v[1]),!(r.v[1]===true))});
+
 /* ---------- generic sheet page (Clients, Chat spaces, Log, Outbox) ---------- */
 function sheetPage(name){const s=snap.sheets[name];if(!s)return;const q=filter.toLowerCase(),is=name==="Routes"?issues():null,can=s.editable;
   let rows=s.rows;if(is&&chip!=="all")rows=rows.filter(r=>chip==="dup"?is.dup.has(String(r.v[1]).trim()):chip==="nogroup"?is.noGroup.has(r.r):chip==="noid"?is.noId.has(r.r):chip==="inactive"?/^n/i.test(String(r.v[3])):true);
   if(q)rows=rows.filter(r=>r.v.some(x=>String(x).toLowerCase().includes(q)));
   const chips=is?`<div class="chips">${[["all","All"],["dup","Duplicate ID"],["nogroup","No group"],["noid","No ID"],["inactive","Inactive"]].map(c=>`<span class="chip ${chip===c[0]?"act":""}" data-chip="${c[0]}">${c[1]}</span>`).join("")}</div>`:"";
-  const head=s.header.map((h,i)=>`<th>${esc(h)}</th>`).join("")+(is?"<th>Health</th>":"")+(can&&snap.role==="admin"?"<th></th>":"");
-  const cellHtml=(name,r,c,s)=>{const v=r.v[c],edc=s.editable&&c<s.cols,k=name+"|"+r.r+"|"+(c+1),box=name==="ChatSpaces"&&c===3;let inner;
-    if(box)inner='<input type="checkbox" '+(v===true?"checked":"")+(edc?"":" disabled")+' data-box="1">';
+  const head=s.header.map((h,i)=>`<th>${esc(h)}</th>`).join("")+(is?"<th>Health</th>":"")+(can&&!s.fixed&&snap.role==="admin"?"<th></th>":"");
+  const cellHtml=(name,r,c,s)=>{const v=r.v[c],edc=s.editable&&(s.editOnly?s.editOnly.includes(c+1):c<s.cols),k=name+"|"+r.r+"|"+(c+1),box=(name==="ChatSpaces"&&c===3)||(name==="ScanTypes"&&c===1);let inner;
+    if(box)inner='<input type="checkbox" '+(v===true?"checked":"")+(edc?"":" disabled")+' data-box="'+(c+1)+'">';
     else if((name==="Log"&&c===2)||(name==="Outbox"&&c===5))inner=pill(v);
     else if(name==="Routes"&&c===3)inner=/^n/i.test(String(v))?pill("N","warn"):pill("Y","ok");
     else inner=esc(v);
     return '<td class="'+((edc&&!box)?"ed":"")+(pending[k]?" busy":"")+'" data-c="'+(c+1)+'" title="'+esc(v)+'">'+inner+'</td>'};
   const health=r=>is.dup.has(String(r.v[1]).trim())?pill("duplicate ID","bad"):!String(r.v[1]).trim()?pill("no ID","warn"):is.noGroup.has(r.r)?pill("no group","warn"):/^n/i.test(String(r.v[3]))?pill("inactive",""):pill("ready","ok");
   const lim=(name==="Log"||name==="Outbox")?300:2000;
-  const body=rows.slice(0,lim).map(r=>'<tr data-r="'+r.r+'">'+s.header.map((h,c)=>cellHtml(name,r,c,s)).join("")+(is?'<td>'+health(r)+'</td>':"")+(can&&snap.role==="admin"?'<td><button class="x" data-del="1" title="Delete row">✕</button></td>':"")+'</tr>').join("");
-  $("main").innerHTML=`<div class="tools"><input type="search" id="q" placeholder="Search ${name}…" value="${esc(filter)}">${chips}<span class="mut">${rows.length} of ${s.rows.length}${s.tail?" (latest "+s.tail+")":""}</span><span class="sp"></span><button id="csv">Export CSV</button>${can?'<button class="pri" id="add">+ Add row</button>':""}</div>
+  const body=rows.slice(0,lim).map(r=>'<tr data-r="'+r.r+'">'+s.header.map((h,c)=>cellHtml(name,r,c,s)).join("")+(is?'<td>'+health(r)+'</td>':"")+(can&&!s.fixed&&snap.role==="admin"?'<td><button class="x" data-del="1" title="Delete row">✕</button></td>':"")+'</tr>').join("");
+  $("main").innerHTML=`<div class="tools"><input type="search" id="q" placeholder="Search ${name}…" value="${esc(filter)}">${chips}<span class="mut">${rows.length} of ${s.rows.length}${s.tail?" (latest "+s.tail+")":""}</span><span class="sp"></span><button id="csv">Export CSV</button>${can&&!s.fixed?'<button class="pri" id="add">+ Add row</button>':""}</div>
    <div class="wrap"><table><thead><tr>${head}</tr></thead><tbody id="tb">${body}</tbody></table></div>
    <p class="mut"><small>${can?"Click a cell to edit · Enter saves to the Google Sheet · Esc cancels. Changes made in the sheet appear here within seconds.":"Read-only."}</small></p>`;
   const qi=$("q");qi.oninput=e=>{filter=e.target.value;const p=qi.selectionStart;sheetPage(name);const n=$("q");n.focus();n.setSelectionRange(p,p)};
   $("csv").onclick=()=>csv(name,rows,s.header);if($("add"))$("add").onclick=()=>addRow(name,s)}
 document.addEventListener("click",async e=>{
   const c=e.target.closest("[data-chip]");if(c){chip=c.dataset.chip;show();return}
-  const del=e.target.closest("[data-del]");if(del){const row=+del.closest("tr").dataset.r,r=snap.sheets.Routes.rows.find(x=>x.r===row)||snap.sheets.ChatSpaces.rows.find(x=>x.r===row);const nm=page==="spaces"?"ChatSpaces":"Routes";const rr=snap.sheets[nm].rows.find(x=>x.r===row);
+  const del=e.target.closest("[data-del]");if(del){const row=+del.closest("tr").dataset.r;const nm=PAGE_SHEET[page]||"Routes";const rr=snap.sheets[nm].rows.find(x=>x.r===row);
     if(!confirm("Delete '"+rr.v[0]+"' from the Google Sheet?"))return;const d=await post({op:"delete",sheet:nm,row,expect:String(rr.v[0])});toast(d.ok?"Row deleted":d.error);poll(true);return}
   const td=e.target.closest("td.ed");if(td&&!editing&&snap.role!=="viewer"){startEdit(td)}});
-document.addEventListener("change",async e=>{const b=e.target.closest("[data-box]");if(!b)return;const row=+b.closest("tr").dataset.r,r=snap.sheets.ChatSpaces.rows.find(x=>x.r===row);await save("ChatSpaces",row,4,String(r.v[3]),b.checked)});
-function startEdit(td){const nm=page==="spaces"?"ChatSpaces":"Routes",row=+td.closest("tr").dataset.r,col=+td.dataset.c,r=snap.sheets[nm].rows.find(x=>x.r===row),old=r.v[col-1];
+document.addEventListener("change",async e=>{const b=e.target.closest("[data-box]");if(!b)return;const row=+b.closest("tr").dataset.r,col=+b.dataset.box,nm=PAGE_SHEET[page]||"ChatSpaces",r=snap.sheets[nm].rows.find(x=>x.r===row);await save(nm,row,col,String(r.v[col-1]),b.checked)});
+function startEdit(td){const nm=PAGE_SHEET[page]||"Routes",row=+td.closest("tr").dataset.r,col=+td.dataset.c,r=snap.sheets[nm].rows.find(x=>x.r===row),old=r.v[col-1];
   editing={nm,row,col};td.innerHTML=`<input class="cell" value="${esc(old)}">`;const i=td.firstChild;i.focus();i.select();let done=false;
   const fin=async ok=>{if(done)return;done=true;editing=null;if(ok&&String(i.value)!==String(old))await save(nm,row,col,String(old),i.value);else show()};
   i.onkeydown=ev=>{if(ev.key==="Enter")fin(true);else if(ev.key==="Escape")fin(false)};i.onblur=()=>fin(true)}
