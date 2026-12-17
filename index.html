@@ -180,7 +180,7 @@ function sheetPage(name){const s=snap.sheets[name];if(!s)return;const q=filter.t
   if(q)rows=rows.filter(r=>r.v.some(x=>String(x).toLowerCase().includes(q)));
   const chips=is?`<div class="chips">${[["all","All"],["dup","Duplicate ID"],["nogroup","No group"],["noid","No ID"],["inactive","Inactive"]].map(c=>`<span class="chip ${chip===c[0]?"act":""}" data-chip="${c[0]}">${c[1]}</span>`).join("")}</div>`:"";
   const head=s.header.map((h,i)=>`<th>${esc(h)}</th>`).join("")+(is?"<th>Health</th>":"")+(can&&!s.fixed&&snap.role==="admin"?"<th></th>":"");
-  const cellHtml=(name,r,c,s)=>{const v=r.v[c],edc=s.editable&&(s.editOnly?s.editOnly.includes(c+1):c<s.cols),k=name+"|"+r.r+"|"+(c+1),box=(name==="ChatSpaces"&&c===3)||(name==="ScanTypes"&&c===1);let inner;
+  const cellHtml=(name,r,c,s)=>{const v=r.v[c],edc=s.editable&&(s.editOnly?s.editOnly.includes(c+1):c<s.cols),k=name+"|"+r.r+"|"+(c+1),box=(name==="ChatSpaces"&&c===3)||(name==="ScanTypes"&&c===1)||(name==="Routes"&&c>=5&&c<=8);let inner;
     if(box)inner='<input type="checkbox" '+(v===true?"checked":"")+(edc?"":" disabled")+' data-box="'+(c+1)+'">';
     else if((name==="Log"&&c===2)||(name==="Outbox"&&c===5))inner=pill(v);
     else if(name==="Routes"&&c===3)inner=/^n/i.test(String(v))?pill("N","warn"):pill("Y","ok");
@@ -207,7 +207,7 @@ function startEdit(td){const nm=PAGE_SHEET[page]||"Routes",row=+td.closest("tr")
 async function save(nm,row,col,old,value){const k=nm+"|"+row+"|"+col;pending[k]=1;const r=snap.sheets[nm].rows.find(x=>x.r===row);if(r)r.v[col-1]=value;show();
   try{const d=await post({op:"set",sheet:nm,row,col,old,value});toast(d.ok?"Saved to the sheet ✓":d.conflict?"Changed in the sheet meanwhile – showing the latest value":(d.error||"Not saved"),d.ok?1500:4500)}catch(e){toast("Could not reach the sheet – not saved",4500)}
   delete pending[k];await poll(true)}
-function addRow(nm,s){const fields=s.header.slice(0,s.cols);modal(`<h3 style="color:var(--ink);font-size:16px">Add to ${nm}</h3>${fields.map((h,i)=>`<label>${esc(h)}${i===0?" *":""}</label><input data-f="${i}" ${nm==="ChatSpaces"&&i===3?'placeholder="TRUE / FALSE"':""}>`).join("")}<div style="display:flex;gap:8px;margin-top:16px"><button class="pri" id="mok">Add</button><button id="mno">Cancel</button></div>`,async()=>{
+function addRow(nm,s){const fields=s.header.slice(0,s.addCols||s.cols);modal(`<h3 style="color:var(--ink);font-size:16px">Add to ${nm}</h3>${fields.map((h,i)=>`<label>${esc(h)}${i===0?" *":""}</label><input data-f="${i}" ${nm==="ChatSpaces"&&i===3?'placeholder="TRUE / FALSE"':""}>`).join("")}<div style="display:flex;gap:8px;margin-top:16px"><button class="pri" id="mok">Add</button><button id="mno">Cancel</button></div>`,async()=>{
   const vals=[...document.querySelectorAll("#modal [data-f]")].map(i=>i.value);if(!vals[0].trim()){toast("First field is required");return false}const d=await post({op:"append",sheet:nm,values:vals});toast(d.ok?"Row added":d.error);poll(true);return d.ok})}
 function csv(name,rows,header){const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const t=[header.map(q).join(",")].concat(rows.map(r=>r.v.map(q).join(","))).join("\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+t],{type:"text/csv"}));a.download=name+"_"+new Date().toISOString().slice(0,10)+".csv";a.click()}
